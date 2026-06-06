@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Exam Study Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2229;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #eef0f5;
+    --muted: #7a8296;
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --warn: #ffb347;
+    --green: #4ade80;
+    --teal: #2dd4bf;
+    --pink: #f472b6;
+    --priority-high: #ff6b6b;
+    --priority-med: #ffb347;
+    --priority-low: #4ade80;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  h1,h2,h3,h4 { font-family: 'Syne', sans-serif; }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.25rem;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 34px; height: 34px; background: var(--accent);
+    border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; color: #fff;
+  }
+  .header h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .header-date { font-size: 12px; color: var(--muted); }
+
+  /* Nav */
+  .nav {
+    display: flex; gap: 6px; padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; background: var(--surface);
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500;
+    border: 1px solid var(--border2); background: transparent; color: var(--muted);
+    cursor: pointer; white-space: nowrap; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Content */
+  .page { display: none; padding: 1.25rem; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.1rem; margin-bottom: 0.85rem;
+  }
+  .card-sm {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; margin-bottom: 0.6rem;
+  }
+
+  /* Overview */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .stat-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 0.85rem;
+    text-align: center;
+  }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Exam countdown cards */
+  .exam-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem; margin-bottom: 0.8rem;
+    position: relative; overflow: hidden;
+  }
+  .exam-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 4px;
+  }
+  .priority-high::before { background: var(--priority-high); }
+  .priority-med::before { background: var(--priority-med); }
+  .priority-low::before { background: var(--priority-low); }
+  .exam-header { display: flex; justify-content: space-between; align-items: flex-start; margin-left: 8px; }
+  .exam-subject { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .exam-date { font-size: 12px; color: var(--muted); margin-top: 2px; margin-left: 8px; }
+  .exam-meta { text-align: right; }
+  .countdown-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .countdown-label { font-size: 11px; color: var(--muted); }
+  .tag {
+    display: inline-block; padding: 2px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; margin-top: 4px; margin-left: 8px;
+  }
+  .tag-high { background: rgba(255,107,107,0.15); color: var(--priority-high); }
+  .tag-med { background: rgba(255,179,71,0.15); color: var(--priority-med); }
+  .tag-low { background: rgba(74,222,128,0.15); color: var(--priority-low); }
+  .tag-done { background: rgba(74,222,128,0.15); color: var(--priority-low); }
+
+  /* Progress bar */
+  .progress-wrap { margin: 0.5rem 0.5rem 0; }
+  .progress-bar {
+    height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+  .progress-text { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Checklist */
+  .checklist-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+  }
+  .checklist-item:last-child { border-bottom: none; }
+  .check-box {
+    width: 20px; height: 20px; border: 1.5px solid var(--border2);
+    border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; margin-top: 1px; transition: all 0.2s;
+    background: transparent;
+  }
+  .check-box.checked { background: var(--accent); border-color: var(--accent); }
+  .check-box.checked::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 700; }
+  .check-label { font-size: 14px; cursor: pointer; flex: 1; }
+  .check-label.done { text-decoration: line-through; color: var(--muted); }
+
+  /* Section headings */
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted);
+    margin: 1.25rem 0 0.6rem;
+  }
+
+  /* Subject detail */
+  .subject-list { display: flex; flex-direction: column; gap: 8px; }
+  .subject-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 0.85rem 1rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    transition: border-color 0.2s; width: 100%;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .subject-btn:hover { border-color: var(--border2); }
+  .subject-btn-left { text-align: left; }
+  .subject-btn-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); }
+  .subject-btn-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .subject-btn-right { display: flex; align-items: center; gap: 8px; }
+  .score-badge {
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800;
+    width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+
+  /* Detail panel */
+  .detail-panel { display: none; }
+  .detail-panel.open { display: block; }
+  .back-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px 14px; cursor: pointer;
+    font-size: 13px; color: var(--muted); margin-bottom: 1rem; display: inline-flex;
+    align-items: center; gap: 6px; font-family: 'DM Sans', sans-serif;
+    transition: color 0.2s;
+  }
+  .back-btn:hover { color: var(--text); }
+
+  /* Today's plan */
+  .today-card {
+    background: linear-gradient(135deg, #1a1040, #1e2229);
+    border: 1px solid rgba(108,99,255,0.3);
+    border-radius: var(--radius); padding: 1.1rem; margin-bottom: 1rem;
+  }
+  .today-label { font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .today-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .today-sub { font-size: 13px; color: var(--muted); }
+
+  /* Reminder bell */
+  .reminder-card {
+    background: rgba(255,179,71,0.08); border: 1px solid rgba(255,179,71,0.2);
+    border-radius: var(--radius-sm); padding: 0.75rem 0.9rem;
+    display: flex; align-items: flex-start; gap: 10px; margin-bottom: 0.6rem;
+  }
+  .reminder-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .reminder-text { font-size: 13px; color: var(--warn); }
+  .reminder-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Overall progress */
+  .overall-ring { text-align: center; padding: 1rem 0; }
+  svg.ring { transform: rotate(-90deg); }
+  .ring-text { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .ring-sub { font-size: 12px; color: var(--muted); }
+
+  /* Tabs inside detail */
+  .mini-tabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+  .mini-tab {
+    padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+  }
+  .mini-tab.active { background: var(--surface2); border-color: var(--border2); color: var(--text); }
+
+  /* schedule row */
+  .schedule-row {
+    display: flex; gap: 10px; padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border); align-items: flex-start;
+  }
+  .schedule-row:last-child { border-bottom: none; }
+  .schedule-date {
+    font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+    color: var(--muted); min-width: 60px; padding-top: 2px; text-align: right; line-height: 1.4;
+  }
+  .schedule-dot {
+    width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  }
+  .schedule-content { flex: 1; }
+  .schedule-subject { font-size: 14px; font-weight: 500; }
+  .schedule-detail { font-size: 12px; color: var(--muted); }
+
+  /* Notification permission button */
+  .notif-btn {
+    width: 100%; padding: 10px; background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.3); border-radius: var(--radius-sm);
+    color: var(--accent); font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-weight: 500; margin-bottom: 1rem; transition: background 0.2s;
+  }
+  .notif-btn:hover { background: rgba(108,99,255,0.25); }
+  .notif-status { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 1rem; }
+
+  /* Floating today pill */
+  .float-pill {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #fff; padding: 10px 20px; border-radius: 30px;
+    font-size: 13px; font-weight: 600; cursor: pointer; z-index: 200;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.4); font-family: 'Syne', sans-serif;
+    white-space: nowrap; display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <div class="logo-icon">SP</div>
+    <div>
+      <h1>Study Planner</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+  </div>
+  <div id="overallPct" style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--accent);">0%</div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('today')">Today</button>
+  <button class="nav-btn" onclick="showPage('exams')">Exams</button>
+  <button class="nav-btn" onclick="showPage('subjects')">Subjects</button>
+  <button class="nav-btn" onclick="showPage('schedule')">Schedule</button>
+  <button class="nav-btn" onclick="showPage('reminders')">Reminders</button>
+</nav>
+
+<!-- TODAY PAGE -->
+<div class="page active" id="page-today">
+  <div class="today-card" id="todayCard">
+    <div class="today-label">📅 Today's Focus</div>
+    <div class="today-title" id="todayTitle">Loading...</div>
+    <div class="today-sub" id="todaySub"></div>
+  </div>
+
+  <div class="section-title">Daily Tasks</div>
+  <div id="todayTasks"></div>
+
+  <div class="section-title">Your Progress</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num" id="statTasks" style="color:var(--accent)">0</div>
+      <div class="stat-label">Tasks Done</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statSubjects" style="color:var(--teal)">0</div>
+      <div class="stat-label">Subjects Started</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statExamsLeft" style="color:var(--warn)">0</div>
+      <div class="stat-label">Exams Left</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statDaysLeft" style="color:var(--pink)">0</div>
+      <div class="stat-label">Days to Last</div>
+    </div>
+  </div>
+</div>
+
+<!-- EXAMS PAGE -->
+<div class="page" id="page-exams">
+  <p style="font-size:13px;color:var(--muted);margin-bottom:1rem;">Countdown to each exam. Red = weak subject, focus here first.</p>
+  <div id="examList"></div>
+</div>
+
+<!-- SUBJECTS PAGE -->
+<div class="page" id="page-subjects">
+  <div id="subjectListView">
+    <p style="font-size:13px;color:var(--muted);margin-bottom:1rem;">Tap a subject to see study tasks and track your checklist.</p>
+    <div id="subjectBtns" class="subject-list"></div>
+  </div>
+  <div id="subjectDetail" class="detail-panel">
+    <button class="back-btn" onclick="closeDetail()">← All Subjects</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- SCHEDULE PAGE -->
+<div class="page" id="page-schedule">
+  <p style="font-size:13px;color:var(--muted);margin-bottom:1rem;">Full study schedule from today until your last exam.</p>
+  <div id="scheduleList"></div>
+</div>
+
+<!-- REMINDERS PAGE -->
+<div class="page" id="page-reminders">
+  <button class="notif-btn" onclick="requestNotifs()" id="notifBtn">🔔 Enable Browser Reminders</button>
+  <div class="notif-status" id="notifStatus"></div>
+  <div class="section-title">Active Reminders</div>
+  <div id="reminderList"></div>
+  <div class="section-title" style="margin-top:1rem;">Tips for Weak Subjects</div>
+  <div id="weakTips"></div>
+</div>
+
+<script>
+// ─── Data ───────────────────────────────────────────────────────────────
+const EXAMS = [
+  { subject:'Life Science',     date:'2025-07-20', duration:90,  mark:77, priority:'low'  },
+  { subject:'Accounting',       date:'2025-07-21', duration:90,  mark:75, priority:'low'  },
+  { subject:'Maths',            date:'2025-07-23', duration:120, mark:68, priority:'high' },
+  { subject:'English P1',       date:'2025-07-24', duration:120, mark:71, priority:'high' },
+  { subject:'Physical Science', date:'2025-07-27', duration:90,  mark:52, priority:'high' },
+  { subject:'Afrikaans',        date:'2025-07-29', duration:120, mark:63, priority:'high' },
+  { subject:'English P2',       date:'2025-07-30', duration:120, mark:71, priority:'high' },
+  { subject:'Geography',        date:'2025-08-03', duration:90,  mark:84, priority:'low'  },
+  { subject:'History',          date:'2025-08-05', duration:90,  mark:93, priority:'low'  },
+];
+
+const TASKS = {
+  'Life Science':['Review cell biology & plant processes','Study ecosystems and biodiversity','Practise past paper genetics questions','Draw and label diagrams','Do 2 past paper sections','Check mark schemes'],
+  'Accounting':['Review balance sheets and income statements','Practise trial balance exercises','Do 10 ledger account questions','Check GAAP principles notes','Attempt full past paper','Review teacher's corrections'],
+  'Maths':['Complete 20 algebra practice questions','Revise trigonometry identities','Do 2 past paper memoranda','Work through calculus derivatives','Practise word problems for 30 min','Memorise key formulae'],
+  'English P1':['Summarise comprehension strategies','Practise unseen passage analysis','Review advertisting & visual literacy','Do timed comprehension (45 min)','Check vocabulary list','Write one summary paragraph'],
+  'Physical Science':['Revise Newton's Laws with examples','Do 15 electricity & circuits questions','Review chemical reactions & equations','Practise past paper Phy section','Study waves & optics notes','Do memorandum analysis'],
+  'Afrikaans':['Read a short Afrikaans article','Write 150-word opstel (essay)','Revise grammar: adjectives, tenses','Practise begrip (comprehension)','Learn 20 new vocabulary words','Do past paper taalvraag section'],
+  'English P2':['Re-read set work novel chapter','Study character analysis notes','Practise poetry annotation','Write a timed paragraph response','Review themes and symbolism','Practise contextual questions'],
+  'Geography':['Revise map work and GIS notes','Study climate zones and rainfall','Practise graph interpretation','Do development geography Q&A','Review past paper full paper','Check sketch map labelling'],
+  'History':['Create timeline of key events','Review source analysis techniques','Write one structured essay plan','Practise paragraph using PEEL','Study historiography notes','Do 10 past paper questions'],
+};
+
+const WEAK_TIPS = {
+  'Physical Science':'Start with past paper questions every session. Physics is learned by doing — 15 min of problems beats 45 min of re-reading. Focus on Newton's Laws and electricity first.',
+  'Afrikaans':'Daily exposure is key. Read one paragraph in Afrikaans each morning and write a short sentence diary. Practise speaking the language out loud.',
+  'Maths':'Do questions before reading theory. Mark your own work, then analyse mistakes. Spend 30 min every day — consistency beats cramming.',
+  'English':'Timed practice is crucial. Set a timer and write full answers. Read the rubric carefully before every practice.',
+};
+
+// ─── State ───────────────────────────────────────────────────────────────
+const STORE_KEY = 'sp_checks_v1';
+function getChecks() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e){ return {}; } }
+function saveChecks(c) { localStorage.setItem(STORE_KEY, JSON.stringify(c)); }
+
+function isChecked(subject, idx) { return !!(getChecks()[subject] || [])[idx]; }
+function toggleCheck(subject, idx) {
+  const c = getChecks();
+  if (!c[subject]) c[subject] = [];
+  c[subject][idx] = !c[subject][idx];
+  saveChecks(c);
+}
+function getProgress(subject) {
+  const tasks = TASKS[subject];
+  const c = getChecks()[subject] || [];
+  const done = tasks.filter((_,i) => c[i]).length;
+  return { done, total: tasks.length, pct: Math.round(done/tasks.length*100) };
+}
+
+// ─── Utilities ───────────────────────────────────────────────────────────
+function today() {
+  const d = new Date(); d.setHours(0,0,0,0); return d;
+}
+function parseDate(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); }
+function daysUntil(s) {
+  const diff = parseDate(s) - today();
+  return Math.ceil(diff / 86400000);
+}
+function fmtDate(s) {
+  const d = parseDate(s);
+  return d.toLocaleDateString('en-ZA', { weekday:'short', day:'numeric', month:'short' });
+}
+function priorityTag(p) {
+  if(p==='high') return '<span class="tag tag-high">Needs Focus</span>';
+  if(p==='med') return '<span class="tag tag-med">Review</span>';
+  return '<span class="tag tag-low">On Track</span>';
+}
+function priorityColor(p) {
+  return p==='high' ? 'var(--priority-high)' : p==='med' ? 'var(--priority-med)' : 'var(--priority-low)';
+}
+function scoreColor(m) { return m < 60 ? 'var(--priority-high)' : m < 75 ? 'var(--priority-med)' : 'var(--priority-low)'; }
+function durationStr(m) { return m >= 60 ? (m===90?'90 min':`${m/60} hrs`) : `${m} min`; }
+
+// ─── Page switching ──────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  const pages = ['today','exams','subjects','schedule','reminders'];
+  btns[pages.indexOf(name)].classList.add('active');
+}
+
+// ─── Today Page ──────────────────────────────────────────────────────────
+function buildToday() {
+  const now = today();
+  // header date
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'});
+
+  // Find today's focus subject based on schedule
+  const plan = buildPlan();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const todayPlan = plan.filter(p => p.dateKey === todayStr);
+
+  let titleEl = document.getElementById('todayTitle');
+  let subEl = document.getElementById('todaySub');
+
+  if (todayPlan.length === 0) {
+    const nextExam = EXAMS.find(e => daysUntil(e.date) > 0);
+    if (nextExam) {
+      titleEl.textContent = `Next: ${nextExam.subject}`;
+      subEl.textContent = `In ${daysUntil(nextExam.date)} day(s) — ${fmtDate(nextExam.date)}`;
+    } else {
+      titleEl.textContent = 'All exams complete! 🎉';
+      subEl.textContent = 'Great work this exam season.';
+    }
+  } else {
+    titleEl.textContent = todayPlan.map(p=>p.subject).join(' + ');
+    subEl.textContent = todayPlan.map(p=>`${p.subject}: ${p.focus}`).join(' • ');
+  }
+
+  // Today's task checklist
+  const taskDiv = document.getElementById('todayTasks');
+  // Show tasks for first today subject, or next upcoming high-priority
+  const focusSubjects = todayPlan.length > 0 ? todayPlan.map(p=>p.subject) : [EXAMS.filter(e=>daysUntil(e.date)>0).sort((a,b)=>a.priority==='high'?-1:1)[0]?.subject].filter(Boolean);
+
+  let html = '';
+  focusSubjects.slice(0,2).forEach(subj => {
+    if (!subj) return;
+    const prog = getProgress(subj);
+    html += `<div class="card-sm" style="margin-bottom:0.7rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700">${subj}</span>
+        <span style="font-size:12px;color:var(--muted)">${prog.done}/${prog.total} done</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${prog.pct}%;background:${priorityColor(EXAMS.find(e=>e.subject===subj).priority)}"></div></div>`;
+    TASKS[subj].slice(0,3).forEach((task,i) => {
+      const checked = isChecked(subj, i);
+      html += `<div class="checklist-item">
+        <div class="check-box${checked?' checked':''}" onclick="doCheck('${subj}',${i},this)"></div>
+        <span class="check-label${checked?' done':''}" onclick="doCheck('${subj}',${i},this.previousElementSibling)">${task}</span>
+      </div>`;
+    });
+    html += `<button onclick="showSubjectDetail('${subj}')" style="margin-top:8px;background:transparent;border:none;color:var(--accent);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">See all tasks →</button>`;
+    html += `</div>`;
+  });
+  taskDiv.innerHTML = html || '<p style="color:var(--muted);font-size:13px">No tasks scheduled for today. Check the Schedule tab.</p>';
+
+  updateStats();
+}
+
+function doCheck(subject, idx, el) {
+  toggleCheck(subject, idx);
+  const checked = isChecked(subject, idx);
+  const box = el.classList.contains('check-box') ? el : el.previousElementSibling;
+  const label = box.nextElementSibling;
+  box.classList.toggle('checked', checked);
+  label.classList.toggle('done', checked);
+  updateStats();
+  updateOverallPct();
+}
+
+function updateStats() {
+  const checks = getChecks();
+  let total = 0, done = 0, started = 0;
+  EXAMS.forEach(e => {
+    const subj = e.subject;
+    const tasks = TASKS[subj];
+    const c = checks[subj] || [];
+    const d = tasks.filter((_,i) => c[i]).length;
+    total += tasks.length; done += d;
+    if (d > 0) started++;
+  });
+  document.getElementById('statTasks').textContent = done;
+  document.getElementById('statSubjects').textContent = started;
+  document.getElementById('statExamsLeft').textContent = EXAMS.filter(e => daysUntil(e.date) > 0).length;
+  const last = EXAMS[EXAMS.length-1];
+  document.getElementById('statDaysLeft').textContent = Math.max(0, daysUntil(last.date));
+}
+
+function updateOverallPct() {
+  let total = 0, done = 0;
+  EXAMS.forEach(e => { const p = getProgress(e.subject); total += p.total; done += p.done; });
+  const pct = total > 0 ? Math.round(done/total*100) : 0;
+  document.getElementById('overallPct').textContent = pct + '%';
+}
+
+// ─── Exams Page ──────────────────────────────────────────────────────────
+function buildExams() {
+  let html = '';
+  const sorted = [...EXAMS].sort((a,b) => parseDate(a.date) - parseDate(b.date));
+  sorted.forEach(e => {
+    const days = daysUntil(e.date);
+    const passed = days < 0;
+    const prog = getProgress(e.subject);
+    const col = priorityColor(e.priority);
+    html += `<div class="exam-card priority-${e.priority}">
+      <div class="exam-header">
+        <div>
+          <div class="exam-subject" style="margin-left:8px">${e.subject}</div>
+          <div class="exam-date">${fmtDate(e.date)} · ${durationStr(e.duration)}</div>
+          ${priorityTag(e.priority)}
+        </div>
+        <div class="exam-meta">
+          <div class="countdown-num" style="color:${passed?'var(--muted)':col}">${passed ? '✓' : days}</div>
+          <div class="countdown-label">${passed ? 'completed' : days===0 ? 'TODAY!' : 'days left'}</div>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" style="width:${prog.pct}%;background:${col}"></div></div>
+        <div class="progress-text">${prog.pct}% studied · Previous mark: <span style="color:${scoreColor(e.mark)};font-weight:600">${e.mark}%</span></div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('examList').innerHTML = html;
+}
+
+// ─── Subjects Page ───────────────────────────────────────────────────────
+function buildSubjects() {
+  let html = '';
+  const sorted = [...EXAMS].sort((a,b) => {
+    const po = {high:0,med:1,low:2};
+    return po[a.priority] - po[b.priority] || parseDate(a.date) - parseDate(b.date);
+  });
+  sorted.forEach(e => {
+    const prog = getProgress(e.subject);
+    const col = scoreColor(e.mark);
+    html += `<button class="subject-btn" onclick="showSubjectDetail('${e.subject}')">
+      <div class="subject-btn-left">
+        <div class="subject-btn-name">${e.subject}</div>
+        <div class="subject-btn-sub">${fmtDate(e.date)} · ${prog.done}/${prog.total} tasks · ${prog.pct}%</div>
+      </div>
+      <div class="subject-btn-right">
+        <div class="score-badge" style="background:${col}22;color:${col}">${e.mark}%</div>
+        <span style="color:var(--muted);font-size:18px">›</span>
+      </div>
+    </button>`;
+  });
+  document.getElementById('subjectBtns').innerHTML = html;
+}
+
+function showSubjectDetail(subject) {
+  showPage('subjects');
+  document.getElementById('subjectListView').style.display = 'none';
+  document.getElementById('subjectDetail').classList.add('open');
+  const exam = EXAMS.find(e => e.subject === subject);
+  const tasks = TASKS[subject];
+  const prog = getProgress(subject);
+  const days = daysUntil(exam.date);
+  const col = priorityColor(exam.priority);
+
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+    <h2 style="font-size:20px;font-weight:800">${subject}</h2>
+    <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${col}">${days > 0 ? days+'d' : days===0?'TODAY':'Done'}</span>
+  </div>
+  <div style="font-size:13px;color:var(--muted);margin-bottom:1rem">${fmtDate(exam.date)} · ${durationStr(exam.duration)} exam · Prev mark: <span style="color:${scoreColor(exam.mark)};font-weight:600">${exam.mark}%</span></div>
+  <div class="progress-bar" style="height:6px;margin-bottom:0.5rem"><div class="progress-fill" style="width:${prog.pct}%;background:${col}"></div></div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:1rem">${prog.done} of ${prog.total} tasks complete (${prog.pct}%)</div>`;
+
+  if (WEAK_TIPS[subject]) {
+    html += `<div style="background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.2);border-radius:var(--radius-sm);padding:0.75rem;margin-bottom:1rem;font-size:13px;color:#ff9a9a">💡 ${WEAK_TIPS[subject]}</div>`;
+  }
+
+  html += `<div class="section-title">Study Checklist</div>`;
+  tasks.forEach((task, i) => {
+    const checked = isChecked(subject, i);
+    html += `<div class="checklist-item">
+      <div class="check-box${checked?' checked':''}" onclick="doCheckDetail('${subject}',${i},this)"></div>
+      <span class="check-label${checked?' done':''}" onclick="doCheckDetail('${subject}',${i},this.previousElementSibling)">${task}</span>
+    </div>`;
+  });
+
+  document.getElementById('detailContent').innerHTML = html;
+}
+
+function doCheckDetail(subject, idx, el) {
+  toggleCheck(subject, idx);
+  const checked = isChecked(subject, idx);
+  const box = el.classList.contains('check-box') ? el : el.previousElementSibling;
+  const label = box.nextElementSibling;
+  box.classList.toggle('checked', checked);
+  label.classList.toggle('done', checked);
+  updateOverallPct();
+  updateStats();
+  // refresh progress bar
+  const prog = getProgress(subject);
+  const exam = EXAMS.find(e => e.subject === subject);
+  const col = priorityColor(exam.priority);
+  const bar = document.querySelector('#detailContent .progress-fill');
+  const txt = document.querySelector('#detailContent [style*="tasks complete"]');
+  if (bar) bar.style.width = prog.pct + '%';
+  if (txt) txt.textContent = `${prog.done} of ${prog.total} tasks complete (${prog.pct}%)`;
+}
+
+function closeDetail() {
+  document.getElementById('subjectListView').style.display = '';
+  document.getElementById('subjectDetail').classList.remove('open');
+  buildSubjects();
+}
+
+// ─── Schedule ────────────────────────────────────────────────────────────
+function buildPlan() {
+  // Generate a simple daily study plan
+  // Priority: high subjects get 2 sessions/day if >5 days, else 1
+  // Low subjects get 1 session every other day
+  const startDate = new Date(today());
+  const endDate = parseDate(EXAMS[EXAMS.length-1].date);
+  const plan = [];
+
+  let day = new Date(startDate);
+  while (day <= endDate) {
+    const dayStr = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
+    // Find upcoming exams sorted by date
+    const upcoming = EXAMS.filter(e => daysUntil(e.date) >= 0).sort((a,b)=>parseDate(a.date)-parseDate(b.date));
+    if (upcoming.length === 0) break;
+
+    // Primary: closest exam
+    const primary = upcoming[0];
+    const primaryDays = daysUntil(primary.date);
+
+    // Day of exam: no study
+    if (primaryDays === 0) {
+      plan.push({ dateKey: dayStr, subject: primary.subject, focus: '📝 EXAM DAY – Good luck!', type:'exam' });
+    } else {
+      plan.push({ dateKey: dayStr, subject: primary.subject, focus: primary.priority==='high'?'Intensive revision':'Review notes', type:'study' });
+      // Secondary: if high priority upcoming in 3+ days, also study next weak subject
+      const secondary = upcoming.filter(e => e.priority==='high' && e.subject !== primary.subject)[0];
+      if (secondary && daysUntil(secondary.date) > 3) {
+        plan.push({ dateKey: dayStr, subject: secondary.subject, focus: 'Short review (30 min)', type:'study' });
+      }
+    }
+
+    day.setDate(day.getDate() + 1);
+  }
+  return plan;
+}
+
+function buildSchedule() {
+  const plan = buildPlan();
+  const grouped = {};
+  plan.forEach(p => {
+    if (!grouped[p.dateKey]) grouped[p.dateKey] = [];
+    grouped[p.dateKey].push(p);
+  });
+
+  let html = '';
+  const today2 = today();
+  Object.entries(grouped).forEach(([dateKey, items]) => {
+    const d = parseDate(dateKey);
+    const isToday = d.getTime() === today2.getTime();
+    const isPast = d < today2;
+    const dateLabel = d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'});
+
+    items.forEach((item, ii) => {
+      const exam = EXAMS.find(e => e.subject === item.subject);
+      const col = item.type==='exam' ? 'var(--warn)' : priorityColor(exam?.priority||'low');
+      const alpha = isPast ? '0.4' : '1';
+      html += `<div class="schedule-row" style="opacity:${alpha}">
+        <div class="schedule-date">${ii===0 ? (isToday?'<span style="color:var(--accent)">TODAY</span>':dateLabel) : ''}</div>
+        <div class="schedule-dot" style="background:${col}"></div>
+        <div class="schedule-content">
+          <div class="schedule-subject">${item.subject}${item.type==='exam'?' 📝':''}</div>
+          <div class="schedule-detail">${item.focus}</div>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('scheduleList').innerHTML = html;
+}
+
+// ─── Reminders ───────────────────────────────────────────────────────────
+function buildReminders() {
+  const upcoming = EXAMS.filter(e => daysUntil(e.date) >= 0).sort((a,b) => parseDate(a.date)-parseDate(b.date));
+  let html = '';
+  upcoming.forEach(e => {
+    const days = daysUntil(e.date);
+    const urgency = days <= 2 ? '🚨' : days <= 5 ? '⚠️' : '📅';
+    html += `<div class="reminder-card">
+      <div class="reminder-icon">${urgency}</div>
+      <div>
+        <div class="reminder-text">${e.subject} — ${days===0?'TODAY!':days+' day'+(days===1?'':'s')}</div>
+        <div class="reminder-detail">${fmtDate(e.date)} · ${durationStr(e.duration)} · Prev: ${e.mark}%</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('reminderList').innerHTML = html || '<p style="color:var(--muted);font-size:13px">No upcoming exams.</p>';
+
+  // Weak subject tips
+  const weakKeys = Object.keys(WEAK_TIPS);
+  let tipsHtml = '';
+  weakKeys.forEach(k => {
+    tipsHtml += `<div class="card-sm" style="margin-bottom:0.6rem">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--priority-high);margin-bottom:4px">${k}</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.5">${WEAK_TIPS[k]}</div>
+    </div>`;
+  });
+  document.getElementById('weakTips').innerHTML = tipsHtml;
+}
+
+function requestNotifs() {
+  if (!('Notification' in window)) {
+    document.getElementById('notifStatus').textContent = 'Notifications not supported in this browser.';
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    if (perm === 'granted') {
+      document.getElementById('notifStatus').textContent = '✅ Reminders enabled! You will receive study reminders.';
+      document.getElementById('notifBtn').textContent = '✅ Reminders Active';
+      scheduleNotif();
+    } else {
+      document.getElementById('notifStatus').textContent = 'Permission denied. Enable in browser settings.';
+    }
+  });
+}
+
+function scheduleNotif() {
+  // Send an immediate example reminder
+  const next = EXAMS.find(e => daysUntil(e.date) > 0);
+  if (next) {
+    new Notification('📚 Study Reminder', {
+      body: `Don't forget: ${next.subject} in ${daysUntil(next.date)} day(s). Keep studying!`,
+      icon: ''
+    });
+  }
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────
+buildToday();
+buildExams();
+buildSubjects();
+buildSchedule();
+buildReminders();
+updateOverallPct();
+</script>
+</body>
+</html>
